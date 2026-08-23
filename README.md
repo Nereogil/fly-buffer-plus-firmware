@@ -5,6 +5,11 @@ tool that configures *and* flashes it over USB with no software to install.
 
 Built on Mellow's open v1.1.5 source (GPL-3.0), restructured and extended.
 
+### ▶ [Open the config &amp; flash tool](https://nereogil.github.io/fly-buffer-plus-firmware/tools/buffer-config.html)
+
+Runs in the browser, nothing to install. Chrome, Edge or Opera — it uses Web
+Serial, which Firefox and Safari do not implement.
+
 ---
 
 ## Why
@@ -59,8 +64,10 @@ timeout.
 
 ## Web tool
 
-`tools/buffer-config.html` — one self-contained file. **Save it and open it in
-Chrome, Edge or Opera** (Web Serial; Firefox and Safari don't implement it).
+**[Open it here](https://nereogil.github.io/fly-buffer-plus-firmware/tools/buffer-config.html)**,
+or save `tools/buffer-config.html` and open it locally — it is one
+self-contained file with no dependencies. Chrome, Edge or Opera only (Web
+Serial; Firefox and Safari don't implement it).
 
 * Reads every value from the board on connect
 * Min/max on each field, hover any name for what it does and its limits
@@ -78,7 +85,7 @@ The flasher will not send `COMPLETE` unless verification passes.
 **Requires the FlyBoot/Katapult bootloader**, which every board shipping with
 v2.0.0 or later already has.
 
-1. Open `tools/buffer-config.html` in Chrome
+1. Open the [web tool](https://nereogil.github.io/fly-buffer-plus-firmware/tools/buffer-config.html)
 2. **Connect**, then the **Flash firmware** tab
 3. **Enter bootloader** → **Connect bootloader** → drop
    `firmware/FLY-Buffer-Custom-v1.0.5-0x08002000.bin` → **Flash**
