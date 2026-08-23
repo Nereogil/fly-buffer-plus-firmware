@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLY Buffer PLUS — Config &amp; Flash</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --ink:#14161a; --muted:#5d6470; --line:#dfe3e8;
+  --accent:#2f6df6; --ok:#1a7f47; --warn:#b25000; --err:#c0392b;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#14161a; --panel:#1c1f25; --ink:#e8eaed; --muted:#98a0ad; --line:#2c313a;
+         --accent:#6f9bff; --ok:#4ec27f; --warn:#e0913f; --err:#ef6b5b; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+     font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);
+       padding:11px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:-.01em}
+.sp{flex:1}
+button{font:inherit;padding:7px 14px;border-radius:7px;border:1px solid var(--line);
+       background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{background:var(--err);border-color:var(--err);color:#fff}
+button.ghost{background:transparent}
+#dot{width:9px;height:9px;border-radius:50%;background:var(--err);display:inline-block;margin-right:7px}
+#dot.on{background:var(--ok)} #dot.boot{background:var(--warn)}
+main{max-width:1080px;margin:0 auto;padding:20px;display:grid;gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+   margin:0 0 12px;font-weight:650}
+.row{display:grid;grid-template-columns:1fr 104px 56px;gap:9px;align-items:center;margin-bottom:9px}
+.row label{font-size:14px;display:flex;align-items:center;gap:5px;cursor:help}
+.q{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);color:var(--muted);
+   font-size:10px;line-height:12px;text-align:center;flex:none}
+.lim{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.hint{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+input,select{font:inherit;padding:6px 9px;border-radius:6px;border:1px solid var(--line);
+             background:var(--bg);color:var(--ink);width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input.bad{border-color:var(--err)} input.changed{border-color:var(--warn)}
+input:read-only{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;
+   letter-spacing:.05em;padding:5px 4px}
+td{padding:3px 4px}
+td select,td input{padding:4px 6px;font-size:13px}
+#log{font:12px/1.55 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;
+     padding:11px;height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.tx{color:var(--accent)} .rx{color:var(--ink)} .er{color:var(--err)}
+.sys{color:var(--muted)} .okl{color:var(--ok)} .wl{color:var(--warn)}
+.bar{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.note{background:var(--bg);border-left:3px solid var(--warn);padding:10px 13px;
+      border-radius:0 7px 7px 0;font-size:13px;color:var(--muted)}
+.note.err{border-left-color:var(--err)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.tab{padding:8px 16px;border:none;border-bottom:2px solid transparent;background:none;
+     color:var(--muted);border-radius:0}
+.tab.sel{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.page{display:none} .page.sel{display:grid;gap:18px}
+progress{width:100%;height:9px;border-radius:99px;overflow:hidden}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;
+      color:var(--muted);cursor:pointer}
+.drop.hot{border-color:var(--accent);color:var(--accent)}
+.steps{counter-reset:s;margin:0;padding-left:0;list-style:none;font-size:13px}
+.steps li{counter-increment:s;padding:5px 0 5px 30px;position:relative;color:var(--muted)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:5px;width:20px;height:20px;
+  border-radius:50%;background:var(--bg);border:1px solid var(--line);text-align:center;
+  font-size:11px;line-height:19px}
+.steps li.on{color:var(--ink);font-weight:600}
+.steps li.on::before{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;
+         justify-content:center;padding:20px;z-index:60}
+.overlay.show{display:flex}
+.card{background:var(--panel);border-radius:12px;padding:22px;max-width:460px}
+code{font-family:var(--mono);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span id="dot"></span>FLY Buffer PLUS</h1>
+  <span class="pill" id="mode">not connected</span>
+  <span class="pill warn" id="dirty" hidden>unsaved</span>
+  <span class="sp"></span>
+  <button id="bConnect" class="primary">Connect</button>
+  <button id="bRefresh" disabled>Read values</button>
+  <button id="bSave" disabled>Save to EEPROM</button>
+  <button id="bDefaults" class="ghost" disabled>Defaults</button>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab sel" data-p="cfg">Configure</button>
+    <button class="tab" data-p="flash">Flash firmware</button>
+  </div>
+
+  <!-- ============================ CONFIGURE ============================ -->
+  <div class="page sel" id="p_cfg">
+    <div class="note">
+      Chrome / Edge / Opera only (Web Serial). Close Mellow's tool and any serial
+      monitor first — one program at a time can hold the port.
+      Hover a parameter name for what it does and its limits.
+    </div>
+
+    <div class="grid">
+      <section><h2>Motion</h2>
+        <div class="hint">Speed is mm/s of <i>filament</i>, not motor r/min.</div>
+        <div id="grpMotion"></div></section>
+      <section><h2>Auto retract / load</h2>
+        <div class="hint">Double-tap KEY1 = full retract, KEY2 = full load.</div>
+        <div id="grpAuto"></div></section>
+      <section><h2>Buffer</h2>
+        <div class="hint"><b>steps</b> must match your mainboard's pulses per mm.</div>
+        <div id="grpBuffer"></div></section>
+      <section><h2>Derived (read-only)</h2>
+        <div class="hint">Computed by the firmware from the values on the left.</div>
+        <div id="grpDerived"></div></section>
+    </div>
+
+    <section>
+      <h2>I/O mapping</h2>
+      <div class="hint">Pin names match Mellow's connector diagram. Hover one for
+        its MCU pin and connector. Drive a pin first to confirm wiring, then map
+        an event to it.</div>
+      <table><thead><tr><th>#</th><th>Event</th><th>Pin</th><th>Mode</th>
+        <th>Polarity</th><th>Pulse ms</th><th></th></tr></thead>
+        <tbody id="ioRows"></tbody></table>
+      <div class="bar">
+        <select id="testPin" style="width:auto"></select>
+        <button id="bT1">Drive HIGH</button>
+        <button id="bT0">Drive LOW</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Console</h2>
+      <div id="log"></div>
+      <div class="bar">
+        <input id="cmd" placeholder="command, e.g. info" style="flex:1" disabled>
+        <button id="bSend" disabled>Send</button>
+        <button id="bClear" class="ghost">Clear</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================== FLASH ============================== -->
+  <div class="page" id="p_flash">
+    <div class="note err">
+      <b>Flashing writes your board.</b> This talks to the FlyBoot/Katapult bootloader
+      and replaces the application at <code>0x08002000</code>; the bootloader itself is
+      not touched, so a bad image can always be re-flashed. If the board ever stops
+      enumerating entirely, hold <b>BOOT</b>, tap <b>RESET</b>, release — that forces
+      the ROM DFU bootloader.
+    </div>
+
+    <section>
+      <h2>Progress</h2>
+      <ol class="steps" id="steps">
+        <li data-s="0">Connected on COM5 (application)</li>
+        <li data-s="1">Send <code>flyboot</code> — board reboots into the bootloader</li>
+        <li data-s="2">Connect to Katapult (different port, 250000 baud)</li>
+        <li data-s="3">Choose a .bin and write it</li>
+        <li data-s="4">Verify by reading every block back</li>
+        <li data-s="5">Complete — board restarts into the application</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Firmware image</h2>
+      <div class="drop" id="drop">
+        <div id="dropText">Drop a <code>.bin</code> here, or click to choose</div>
+        <input type="file" id="file" accept=".bin" hidden>
+      </div>
+      <div class="bar">
+        <span class="pill" id="fileInfo">no file</span>
+        <span class="pill" id="blInfo">bootloader: not connected</span>
+      </div>
+      <div class="bar">
+        <button id="bEnterBoot" disabled>1 · Enter bootloader</button>
+        <button id="bBootConnect" disabled>2 · Connect bootloader</button>
+        <button id="bFlash" class="danger" disabled>3 · Flash</button>
+        <button id="bAbort" class="ghost" disabled>Abort</button>
+      </div>
+      <div class="bar"><progress id="prog" value="0" max="100"></progress></div>
+      <div class="hint" id="progText">idle</div>
+    </section>
+
+    <section>
+      <h2>Bootloader log</h2>
+      <div id="blog" style="font:12px/1.55 var(--mono);background:var(--bg);
+           border:1px solid var(--line);border-radius:8px;padding:11px;height:200px;
+           overflow:auto;white-space:pre-wrap"></div>
+    </section>
+  </div>
+</main>
+
+<div class="overlay" id="ovl"><div class="card">
+  <h2 style="margin-top:0">Web Serial unavailable</h2>
+  <p>This page drives the buffer over Web Serial. Firefox and Safari do not implement it —
+     use <b>Chrome</b>, <b>Edge</b> or <b>Opera</b>.</p>
+  <p style="color:var(--muted);font-size:13px">It also needs a secure context. Open the
+     file from your local disk (<code>file://</code>), not a network share.</p>
+</div></div>
+
+<script>
+'use strict';
+const APP = {vid:0x0483, pid:0x5740, baud:115200};
+const BL  = {vid:0x1D50, pid:0x6190, baud:250000};
+
+// name, label, unit, group, min, max, step, description
+const PARAMS = [
+ ['speed','Speed','mm/s','Motion',1,200,.1,
+  'Feed and retract speed for automatic buffering, in mm of filament per second. Stock firmware has NO upper bound here — a value around 100 spins the motor near 785 r/min and stalls it. 30 mm/s is the factory default (~235 r/min).'],
+ ['accel','Acceleration','mm/s²','Motion',1,10000,1,
+  'How quickly the motor ramps to speed.'],
+ ['current','Run current','mA','Motion',100,3000,10,
+  'TMC2225 RMS motor current. 500 mA is the factory default. Higher gives more torque but more heat; the driver will thermally shut down if pushed too far.'],
+ ['boost','Boost current','×','Motion',0,2,.05,
+  'CURRENT multiplier once boost engages. 1.5 is the default. Current does NOT make the motor faster — it supplies the extra torque the speed boost needs. Set 0 to disable boost entirely (both current and speed). Below 1.0 is rejected.'],
+ ['speedboost','Boost speed','×','Motion',1,3,.05,
+  'SPEED multiplier once boost engages — this is the part that actually makes it faster. 1.0 means no speed change. Maximum 3.0, but beware: 3× the 30 mm/s default is 90 mm/s (~706 r/min), close to where the motor stalled at 100 mm/s. Raise it gradually and listen. Boost stays in SpreadCycle for torque.'],
+ ['boostafter','Boost after','mm','Motion',1,1000,1,
+  'Distance of continuous travel before boost engages. 100 mm reproduces stock (its threshold is 41,866 steps = 100.0 mm). Resets on stop or direction change.'],
+ ['microsteps','Microsteps','','Motion',16,256,0,
+  'Driver microstepping. Must be 16, 32, 64, 128 or 256. Higher is smoother and quieter; 16 is the factory default. Physical speed is unaffected — the firmware recomputes steps/mm.'],
+ ['dirinvert','Invert direction','0|1','Motion',0,1,1,
+  'Swaps feed and retract. Set 1 if the motor runs the wrong way for your wiring. 0 is correct for a stock-wired board.'],
+
+ ['arspeed','Auto speed','mm/s','Auto',1,200,.1,
+  'Speed used by double-tap full retract and full load. Independent of the normal buffering speed.'],
+ ['retractmm','Retract clearance','mm','Auto',0,500,1,
+  'After the filament switch clears during a full retract, keep retracting this far so the tail clears the drive gears. Distance-based, so changing speed does not change the result.'],
+ ['loadmm','Load lead-in','mm','Auto',0,500,1,
+  'After the filament switch reads present during a full load, keep feeding this far to seat filament in the gears.'],
+ ['autotimeout','Auto timeout','ms','Auto',1000,300000,1000,
+  'Safety stop for full retract and full load, in case the filament switch never changes state. 60000 = 60 s.'],
+
+ ['timeout','Jam timeout','ms','Buffer',1000,300000,1000,
+  'If the buffer feeds continuously for this long without the arm reaching neutral, it stops and raises an error — a jam, or a stalling motor. 60000 = 60 s.'],
+ ['steps','Signal steps','pulses/mm','Buffer',1,51200,1,
+  'Pulses per mm your mainboard sends. Used for blockage detection: expected mm = pulses / this, compared against the encoder. MUST match your printer, or you get false blockage alarms. 916 is the factory default.'],
+ ['encoder','Encoder length','mm','Buffer',.01,100,.01,
+  'Filament length per encoder pulse. 1.73 mm is the factory default.'],
+ ['scale','Allow-error scale','','Buffer',.1,20,.1,
+  'Blockage tolerance multiplier. Allowed error = encoder length × this. Default 2.0 gives 3.46 mm.'],
+];
+const DERIVED = [
+ ['steps_per_mm','Steps per mm','','Microsteps × 200 × 3.0 (BMG ratio) ÷ 22.93 mm (hobb circumference).'],
+ ['speed_rpm','Speed','r/min','Your speed converted to motor r/min. Older v1.x firmware used r/min directly — 260 there is about 33 mm/s here.'],
+ ['allow_error','Allow error','mm','Encoder length × allow-error scale.'],
+];
+const EVENTS=['FILAMENT_INSERTED','FILAMENT_REMOVED','RUNOUT','JAM','BUFFER_EMPTY','BUFFER_MID',
+ 'BUFFER_FULL','FEEDING','RETRACTING','BOOST_ACTIVE','FULL_RETRACT_DONE','FULL_LOAD_DONE',
+ 'ERROR','KEY1_TAP','KEY2_TAP'];
+// Names from Mellow's official connector diagram.
+const PINS=['FEED','RETURN','PA4','PA5','PB10','PB11','FIL-MOTION','FIL-SWITCH'];
+const PIN_DESC={
+  'FEED':'PA2 · Extension interface, 进料 (feed signal to the printer)',
+  'RETURN':'PA3 · Extension interface, 退料 (return/retract signal)',
+  'PA4':'PA4 · Extension interface, general purpose',
+  'PA5':'PA5 · Extension interface, general purpose',
+  'PB10':'PB10 · Extension interface, general purpose',
+  'PB11':'PB11 · Extension interface, general purpose',
+  'FIL-MOTION':'PB14 · Main connector — filament motion / jam signal',
+  'FIL-SWITCH':'PB15 · Main connector — filament switch / runout signal',
+};
+const SLOTS=8;
+
+const $=q=>document.querySelector(q);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ------------------------------------------------------------ app serial */
+let port=null, reader=null, writer=null, rxBuf='', pending=null, dirty=false, loaded={};
+
+function log(t,c='rx'){const e=$('#log'),d=document.createElement('div');
+  d.className=c;d.textContent=t;e.appendChild(d);e.scrollTop=e.scrollHeight;}
+function blog(t,c='rx'){const e=$('#blog'),d=document.createElement('div');
+  d.className=c;d.textContent=t;e.appendChild(d);e.scrollTop=e.scrollHeight;}
+function setDirty(v){dirty=v;$('#dirty').hidden=!v;}
+
+async function connect(){
+  if(!('serial' in navigator)){$('#ovl').classList.add('show');return;}
+  try{
+    port=await navigator.serial.requestPort({filters:[{usbVendorId:APP.vid,usbProductId:APP.pid}]});
+    await port.open({baudRate:APP.baud});
+  }catch(e){
+    if(e&&e.name==='NotFoundError')return;
+    log('connect failed: '+e.message,'er');
+    if(/denied|busy|open/i.test(String(e.message)))
+      log('port is held by another program — close Mellow\'s tool or a serial monitor','er');
+    return;
+  }
+  const enc=new TextEncoderStream(); enc.readable.pipeTo(port.writable);
+  writer=enc.writable.getWriter();
+  const dec=new TextDecoderStream(); port.readable.pipeTo(dec.writable);
+  reader=dec.readable.getReader(); pump();
+  ui(true); log('connected on the application port','okl');
+  await refresh();
+}
+async function pump(){
+  try{for(;;){const{value,done}=await reader.read(); if(done)break;
+    rxBuf+=value; let i;
+    while((i=rxBuf.indexOf('\n'))>=0){
+      const line=rxBuf.slice(0,i).replace(/\r$/,''); rxBuf=rxBuf.slice(i+1);
+      if(line.length){log(line); if(pending)pending.push(line);}
+    }}}catch(e){}
+}
+async function disconnect(){
+  try{if(reader){await reader.cancel().catch(()=>{});}}catch(e){}
+  try{if(writer){await writer.close().catch(()=>{});}}catch(e){}
+  try{if(port){await port.close().catch(()=>{});}}catch(e){}
+  port=null;reader=null;writer=null;ui(false);log('disconnected','sys');
+}
+function send(cmd,quiet=260,max=2500){
+  return new Promise(async res=>{
+    if(!writer)return res([]);
+    log('» '+cmd,'tx'); pending=[];
+    await writer.write(cmd+'\n');
+    const t0=Date.now(); let n=0,last=Date.now();
+    const iv=setInterval(()=>{
+      if(pending.length!==n){n=pending.length;last=Date.now();}
+      if((n&&Date.now()-last>quiet)||Date.now()-t0>max){
+        clearInterval(iv);const o=pending;pending=null;res(o);}
+    },40);
+  });
+}
+
+/* ------------------------------------------------------------- build UI */
+function buildFields(){
+  for(const g of ['Motion','Auto','Buffer']){
+    const host=$('#grp'+g);
+    PARAMS.filter(p=>p[3]===g).forEach(([name,label,unit,,min,max,step,desc])=>{
+      const row=document.createElement('div'); row.className='row';
+      const lab=document.createElement('label'); lab.htmlFor='f_'+name;
+      const limTxt = name==='microsteps' ? '16/32/64/128/256'
+                   : name==='boost'      ? '0 (off) or 1.0–2.0'
+                   : `${min} – ${max}`;
+      lab.title=`${desc}\n\nAllowed: ${limTxt}${unit?' '+unit:''}`;
+      lab.innerHTML=`<span>${label}</span><span class="q">?</span>`;
+      const inp=document.createElement('input'); inp.id='f_'+name; inp.type='number';
+      inp.disabled=true; inp.title=lab.title;
+      if(step)inp.step=step; inp.min=min; inp.max=max;
+      inp.oninput=()=>inp.classList.toggle('changed',
+        loaded[name]!==undefined && inp.value!==String(loaded[name]));
+      const btn=document.createElement('button'); btn.textContent='Set'; btn.disabled=true;
+      btn.onclick=()=>applyParam(name,inp);
+      inp.onkeydown=e=>{if(e.key==='Enter')applyParam(name,inp);};
+      const lim=document.createElement('span'); lim.className='lim'; lim.textContent=limTxt;
+      lim.title=lab.title;
+      row.append(lab,inp,btn); host.append(row);
+      const sub=document.createElement('div');
+      sub.style.cssText='grid-column:1/-1;margin:-6px 0 8px';
+      sub.innerHTML=`<span class="lim">${limTxt}${unit?' '+unit:''}</span>`;
+      host.append(sub);
+    });
+  }
+  DERIVED.forEach(([k,label,unit,desc])=>{
+    const row=document.createElement('div'); row.className='row';
+    const lab=document.createElement('label'); lab.title=desc;
+    lab.innerHTML=`<span>${label}</span><span class="q">?</span>`;
+    const inp=document.createElement('input'); inp.id='d_'+k; inp.readOnly=true; inp.title=desc;
+    const u=document.createElement('span'); u.className='unit lim'; u.textContent=unit;
+    row.append(lab,inp,u); $('#grpDerived').append(row);
+  });
+}
+async function applyParam(name,inp){
+  const v=inp.value.trim(); if(v==='')return;
+  const out=await send(`${name} ${v}`);
+  const bad=out.some(l=>/error|out of range|not a number/i.test(l));
+  inp.classList.toggle('bad',bad);
+  if(!bad){inp.classList.remove('changed'); setDirty(true); await refresh(false);}
+}
+
+function buildIo(){
+  const tb=$('#ioRows');
+  for(let s=0;s<SLOTS;s++){
+    const tr=document.createElement('tr'); tr.innerHTML=`<td>${s}</td>`;
+    const mk=(opts,id,blank)=>{const el=document.createElement('select');el.id=id;el.disabled=true;
+      if(blank)el.append(new Option('—',''));
+      opts.forEach(o=>{const op=new Option(o,o); if(PIN_DESC[o])op.title=PIN_DESC[o]; el.append(op);});
+      return el;};
+    const ev=mk(EVENTS,`io_ev_${s}`,true), pin=mk(PINS,`io_pin_${s}`,true);
+    const mode=mk(['LEVEL','PULSE'],`io_mode_${s}`), pol=mk(['HIGH','LOW'],`io_pol_${s}`);
+    const ms=document.createElement('input');
+    ms.type='number';ms.id=`io_ms_${s}`;ms.disabled=true;ms.step=50;ms.min=0;ms.max=60000;
+    ms.title='Pulse length in ms (PULSE mode only). 1–60000.';
+    ev.title='Firmware event that drives this output.';
+    pin.title='Output pin. Only JP7 IO1–IO4 and the two signal outputs are assignable.';
+    mode.title='LEVEL follows the event state. PULSE fires once for the given time.';
+    pol.title='HIGH = active high. LOW = inverted.';
+    const set=document.createElement('button');set.textContent='Set';set.disabled=true;
+    set.onclick=()=>applyIo(s);
+    const clr=document.createElement('button');clr.textContent='×';clr.disabled=true;
+    clr.className='ghost';clr.title='clear this slot';
+    clr.onclick=async()=>{await send('ioclear '+s);setDirty(true);await readIo();};
+    [ev,pin,mode,pol,ms].forEach(el=>{const td=document.createElement('td');td.append(el);tr.append(td);});
+    const td=document.createElement('td');td.append(set,clr);tr.append(td);tb.append(tr);
+  }
+  PINS.forEach(p=>{const o=new Option(p,p); if(PIN_DESC[p])o.title=PIN_DESC[p];
+                   $('#testPin').append(o);});
+}
+async function applyIo(s){
+  const ev=$(`#io_ev_${s}`).value,pin=$(`#io_pin_${s}`).value;
+  if(!ev||!pin){log('pick an event and a pin first','er');return;}
+  await send(`ioset ${s} ${ev} ${pin} ${$(`#io_mode_${s}`).value} `+
+             `${$(`#io_pol_${s}`).value} ${$(`#io_ms_${s}`).value||0}`);
+  setDirty(true); await readIo();
+}
+async function readIo(){
+  for(const line of await send('iolist')){
+    const m=line.match(/^(\d+):\s*(.*)$/); if(!m)continue;
+    const s=+m[1]; if(s>=SLOTS)continue;
+    const set=(id,v)=>{const e=$(id); if(e)e.value=v;};
+    const body=m[2].trim();
+    if(body==='-'||body===''){set(`#io_ev_${s}`,'');set(`#io_pin_${s}`,'');set(`#io_ms_${s}`,'');continue;}
+    const p=body.match(/^(\S+)\s*->\s*(\S+)\s+(\S+)\s+(\S+)\s+(\d+)/); if(!p)continue;
+    set(`#io_ev_${s}`,p[1]);set(`#io_pin_${s}`,p[2]);set(`#io_mode_${s}`,p[3]);
+    set(`#io_pol_${s}`,p[4]);set(`#io_ms_${s}`,p[5]);
+  }
+}
+
+async function refresh(withIo=true){
+  const lines=await send('info');
+  const kv={};
+  for(const l of lines){
+    const m=l.match(/^([A-Za-z_()/^0-9]+)\s*=\s*([-\d.]+)/); if(m)kv[m[1]]=m[2];
+    if(/\[unsaved changes\]/.test(l))setDirty(true);
+    if(/\[saved\]/.test(l))setDirty(false);
+  }
+  loaded=kv;
+  PARAMS.forEach(([n])=>{const e=$('#f_'+n); if(e&&kv[n]!==undefined){e.value=kv[n];e.classList.remove('changed','bad');}});
+  DERIVED.forEach(([k])=>{const e=$('#d_'+k); if(e&&kv[k]!==undefined)e.value=kv[k];});
+  const v=await send('version');
+  const vm=v.join(' ').match(/version:\s*(\S+)/);
+  $('#mode').textContent=vm?'app · fw '+vm[1]:'app';
+  if(withIo)await readIo();
+  return kv;
+}
+
+function ui(on){
+  $('#dot').classList.toggle('on',on);
+  $('#bConnect').textContent=on?'Disconnect':'Connect';
+  document.querySelectorAll('#p_cfg input,#p_cfg select,#p_cfg button,'+
+    '#bRefresh,#bSave,#bDefaults').forEach(el=>{
+      if(el.id==='bClear')return;
+      if(el.id&&el.id.startsWith('d_')){el.disabled=true;el.readOnly=true;return;}
+      el.disabled=!on;
+    });
+  $('#bEnterBoot').disabled=!on;
+  if(!on){$('#mode').textContent='not connected';setDirty(false);}
+}
+
+$('#bConnect').onclick=()=>port?disconnect():connect();
+$('#bRefresh').onclick=()=>refresh();
+$('#bSave').onclick=async()=>{await send('save');setDirty(false);await refresh(false);};
+$('#bDefaults').onclick=async()=>{
+  if(!confirm('Load factory defaults? Nothing is written until you press Save.'))return;
+  await send('defaults');await refresh();setDirty(true);};
+$('#bT1').onclick=()=>send(`iotest ${$('#testPin').value} 1`);
+$('#bT0').onclick=()=>send(`iotest ${$('#testPin').value} 0`);
+$('#bSend').onclick=async()=>{const c=$('#cmd').value.trim();if(c){$('#cmd').value='';await send(c);}};
+$('#cmd').onkeydown=e=>{if(e.key==='Enter')$('#bSend').click();};
+$('#bClear').onclick=()=>$('#log').textContent='';
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('sel',x===t));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('sel',p.id==='p_'+t.dataset.p));
+});
+
+/* ====================================================== KATAPULT FLASHER */
+// Frame: 0x01 0x88 | cmd | payload_words | payload | crc16_lo crc16_hi | 0x99 0x03
+// crc16 over (cmd, wordcount, payload). ACK 0xa0 ok, 0xf3 busy, 0xf2 error.
+const CMD={CONNECT:17, SEND_BLOCK:18, SEND_EOF:19, REQUEST_BLOCK:20, COMPLETE:21};
+
+function crc16(d){let c=0xffff;
+  for(let i=0;i<d.length;i++){let s=d[i]^(c&0xff); s^=(s&0x0f)<<4;
+    c=((s<<8)|(c>>8))^(s>>4)^(s<<3);} return c&0xffff;}
+function frame(cmd,payload=[]){
+  const body=[cmd,(payload.length/4)&0xff,...payload];
+  const c=crc16(body);
+  return new Uint8Array([1,136,...body,c&0xff,(c>>8)&0xff,153,3]);
+}
+const u32=(a,o=0)=>(a[o]|a[o+1]<<8|a[o+2]<<16|a[o+3]<<24)>>>0;
+const addrBytes=a=>[a&0xff,(a>>8)&0xff,(a>>16)&0xff,(a>>24)&0xff];
+
+let blPort=null, blReader=null, blWriter=null, blBuf=new Uint8Array(0);
+let appStart=0x08002000, blockSize=64, fwBytes=null, abortFlag=false;
+
+function blAppend(chunk){const n=new Uint8Array(blBuf.length+chunk.length);
+  n.set(blBuf);n.set(chunk,blBuf.length);blBuf=n;}
+async function blPump(){
+  try{for(;;){const{value,done}=await blReader.read(); if(done)break; if(value)blAppend(value);}}
+  catch(e){}
+}
+// Pull one complete frame out of blBuf.
+function takeFrame(){
+  for(let i=0;i+4<=blBuf.length;i++){
+    if(blBuf[i]!==1||blBuf[i+1]!==136)continue;
+    if(blBuf.length<i+4)return null;
+    const ack=blBuf[i+2], words=blBuf[i+3], total=i+4+words*4+4;
+    if(blBuf.length<total)return null;
+    const payload=blBuf.slice(i+4,i+4+words*4);
+    blBuf=blBuf.slice(total);
+    return {ack,payload};
+  }
+  return null;
+}
+async function blSend(cmd,payload=[],tries=5,timeout=3000){
+  for(let t=0;t<tries;t++){
+    if(abortFlag)throw new Error('aborted');
+    blBuf=new Uint8Array(0);
+    await blWriter.write(frame(cmd,payload));
+    const t0=Date.now(); let r=null;
+    while(Date.now()-t0<timeout){
+      if(abortFlag)throw new Error('aborted');
+      r=takeFrame(); if(r)break; await sleep(4);
+    }
+    if(!r){ blog(`no reply to cmd ${cmd} (try ${t+1}/${tries})`,'wl'); continue; }
+    if(r.ack===0xa0) return r.payload;
+    if(r.ack===0xf3){ await sleep(100); continue; }    // busy
+    throw new Error('bootloader returned ACK 0x'+r.ack.toString(16));
+  }
+  throw new Error('no response to command '+cmd);
+}
+
+function step(n,state){const li=$(`#steps li[data-s="${n}"]`); if(!li)return;
+  li.classList.toggle('on',state==='on'); li.classList.toggle('done',state==='done');}
+function prog(pct,txt){$('#prog').value=pct; $('#progText').textContent=txt;}
+
+// Wait for an already-permitted port matching vid/pid to appear. Chrome only
+// needs a user gesture for requestPort(); getPorts() returns ports you have
+// previously authorised, so after the first run this is fully automatic.
+async function waitForPort(vid,pid,ms=8000){
+  const t0=Date.now();
+  while(Date.now()-t0<ms){
+    for(const p of await navigator.serial.getPorts()){
+      const i=p.getInfo();
+      if(i.usbVendorId===vid && i.usbProductId===pid) return p;
+    }
+    await sleep(250);
+  }
+  return null;
+}
+
+async function openBootloader(p){
+  blPort=p;
+  await blPort.open({baudRate:BL.baud, flowControl:'none', bufferSize:1048576});
+  blWriter=blPort.writable.getWriter();
+  blReader=blPort.readable.getReader(); blPump();
+  $('#dot').className='boot'; $('#mode').textContent='bootloader';
+  const r=await blSend(CMD.CONNECT,[],5,2000);
+  if(r.length<16)throw new Error('short connect reply ('+r.length+' bytes)');
+  appStart=u32(r,8); blockSize=u32(r,12);
+  if(![64,128,256,512].includes(blockSize))throw new Error('odd block size '+blockSize);
+  blog(`bootloader connected · app 0x${appStart.toString(16)} · block ${blockSize} B`,'okl');
+  $('#blInfo').textContent=`app 0x${appStart.toString(16)} · block ${blockSize} B`;
+  step(2,'done'); step(3,'on');
+  $('#bFlash').disabled=!fwBytes;
+  $('#bBootConnect').disabled=true;
+}
+
+$('#bEnterBoot').onclick=async()=>{
+  if(!port){blog('connect on the application port first','er');return;}
+  step(0,'done'); step(1,'on');
+  blog('sending flyboot …','sys');
+  const reply=await send('flyboot',250,1200);
+  const txt=reply.join(' ');
+  if(/unknown command/i.test(txt)){
+    blog('this firmware has no flyboot command — it predates v1.0.3.','er');
+    blog('use the BOOT+RESET buttons, or flash v1.0.3 first.','er');
+    return;
+  }
+  if(/signature not found/i.test(txt)){
+    blog('firmware could not find the FlyBoot signature — use BOOT+RESET','er');
+    return;
+  }
+  await sleep(400);
+  await disconnect();
+  blog('application port closed; waiting for the bootloader to enumerate …','sys');
+  step(1,'done'); step(2,'on');
+
+  const p=await waitForPort(BL.vid,BL.pid,8000);
+  if(!p){
+    blog('bootloader port did not appear automatically.','wl');
+    blog('click "Connect bootloader" and pick it manually (first time only).','wl');
+    $('#bBootConnect').disabled=false;
+    return;
+  }
+  blog('bootloader port found automatically','okl');
+  try{ await openBootloader(p); }
+  catch(e){ blog('handshake failed: '+e.message,'er'); $('#bBootConnect').disabled=false; }
+};
+
+$('#bBootConnect').onclick=async()=>{
+  let p;
+  try{
+    p=await navigator.serial.requestPort({filters:[{usbVendorId:BL.vid,usbProductId:BL.pid}]});
+  }catch(e){ if(e&&e.name==='NotFoundError')return;
+             blog('bootloader connect failed: '+e.message,'er'); return; }
+  try{ await openBootloader(p); }
+  catch(e){ blog('handshake failed: '+e.message,'er'); }
+};
+
+function pickFile(f){
+  const r=new FileReader();
+  r.onload=()=>{ fwBytes=new Uint8Array(r.result);
+    // strip a dfu-suffix if present so both variants work
+    if(fwBytes.length>16){
+      const t=fwBytes.slice(-16);
+      if(t[8]===0x55&&t[9]===0x46&&t[10]===0x44){   // "UFD"
+        fwBytes=fwBytes.slice(0,-16); blog('dfu-suffix detected and stripped','sys');}
+    }
+    $('#fileInfo').textContent=`${f.name} · ${fwBytes.length} B`;
+    $('#dropText').textContent=f.name;
+    blog(`loaded ${f.name}: ${fwBytes.length} bytes`,'sys');
+    if(blWriter)$('#bFlash').disabled=false;
+  };
+  r.readAsArrayBuffer(f);
+}
+$('#drop').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0]; if(f)pickFile(f);};
+$('#drop').ondragover=e=>{e.preventDefault();$('#drop').classList.add('hot');};
+$('#drop').ondragleave=()=>$('#drop').classList.remove('hot');
+$('#drop').ondrop=e=>{e.preventDefault();$('#drop').classList.remove('hot');
+  const f=e.dataTransfer.files[0]; if(f)pickFile(f);};
+$('#bAbort').onclick=()=>{abortFlag=true; blog('abort requested','wl');};
+
+$('#bFlash').onclick=async()=>{
+  if(!fwBytes||!blWriter)return;
+  if(!confirm(`Write ${fwBytes.length} bytes to 0x${appStart.toString(16)}?`))return;
+  abortFlag=false; $('#bAbort').disabled=false; $('#bFlash').disabled=true;
+  $('#bEnterBoot').disabled=true; $('#bBootConnect').disabled=true;
+  $('#bConnect').disabled=true; $('#drop').style.pointerEvents='none';
+  try{
+    // pad to a whole number of blocks with 0xFF (erased flash)
+    const nBlocks=Math.ceil(fwBytes.length/blockSize);
+    const padded=new Uint8Array(nBlocks*blockSize); padded.fill(0xff); padded.set(fwBytes);
+
+    let addr=appStart - (appStart % blockSize);
+    for(let b=0;b<nBlocks;b++){
+      if(abortFlag)throw new Error('aborted');
+      const blk=padded.slice(b*blockSize,(b+1)*blockSize);
+      try{ await blSend(CMD.SEND_BLOCK,[...addrBytes(addr),...blk],3,3000); }
+      catch(e){ blog(`block ${b+1} @0x${addr.toString(16)} failed (${e.message}), retrying …`,'wl');
+                await blSend(CMD.SEND_BLOCK,[...addrBytes(addr),...blk],3,3000); }
+      addr+=blockSize;
+      prog(Math.floor((b+1)/nBlocks*50),`writing ${b+1}/${nBlocks}`);
+    }
+    const eof=await blSend(CMD.SEND_EOF,[],3,5000);
+    blog('write complete'+(eof.length>=8?` · ${u32(eof,4)} pages`:''),'okl');
+    step(3,'done'); step(4,'on');
+
+    // read every block back — a bad write must not reach COMPLETE
+    let bad=0;
+    for(let b=0;b<nBlocks;b++){
+      if(abortFlag)throw new Error('aborted');
+      const a=appStart-(appStart%blockSize)+b*blockSize;
+      const r=await blSend(CMD.REQUEST_BLOCK,addrBytes(a),3,2000);
+      if(r.length<=8){bad++;blog(`verify: short reply at 0x${a.toString(16)}`,'er');continue;}
+      const got=r.slice(8), want=padded.slice(b*blockSize,(b+1)*blockSize);
+      for(let i=0;i<want.length;i++) if(got[i]!==want[i]){
+        bad++; blog(`verify MISMATCH at 0x${(a+i).toString(16)}: got ${got[i]} want ${want[i]}`,'er');
+        break;
+      }
+      prog(50+Math.floor((b+1)/nBlocks*50),`verifying ${b+1}/${nBlocks}`);
+    }
+    if(bad){ blog(`${bad} block(s) failed verification — NOT completing. Re-flash.`,'er');
+             prog(0,'verification failed'); $('#bFlash').disabled=false; return; }
+
+    blog('verified clean','okl'); step(4,'done'); step(5,'on');
+    await blSend(CMD.COMPLETE,[],3,2000);
+    blog('complete — board is restarting into the application','okl');
+    prog(100,'done');
+    step(5,'done');
+
+    try{await blReader.cancel();}catch(e){}
+    try{await blWriter.close();}catch(e){}
+    try{await blPort.close();}catch(e){}
+    blPort=null;blWriter=null;blReader=null;
+    $('#dot').className=''; $('#mode').textContent='not connected';
+    const ap=await waitForPort(APP.vid,APP.pid,8000);
+    if(ap){
+      try{
+        port=ap; await port.open({baudRate:APP.baud});
+        const enc=new TextEncoderStream(); enc.readable.pipeTo(port.writable);
+        writer=enc.writable.getWriter();
+        const dec=new TextDecoderStream(); port.readable.pipeTo(dec.writable);
+        reader=dec.readable.getReader(); pump();
+        ui(true); blog('reconnected to the application automatically','okl');
+        await refresh();
+      }catch(e){ blog('auto-reconnect failed: '+e.message+' — press Connect','wl'); }
+    } else blog('press Connect and choose the application port','wl');
+  }catch(e){
+    blog('flash failed: '+e.message,'er'); prog(0,'failed'); $('#bFlash').disabled=false;
+  }finally{
+    $('#bAbort').disabled=true; $('#bConnect').disabled=false;
+    $('#drop').style.pointerEvents='';
+    if(!blWriter){ $('#bEnterBoot').disabled=!port; $('#bBootConnect').disabled=true; }
+    else { $('#bBootConnect').disabled=false; }
+  }
+};
+
+buildFields(); buildIo(); ui(false);
+if(!('serial' in navigator))$('#ovl').classList.add('show');
+</script>
+</body>
+</html>

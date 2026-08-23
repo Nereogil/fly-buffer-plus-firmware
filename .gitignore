@@ -1,0 +1,7 @@
+.pio/
+.vscode/
+*.elf
+*.map
+*.o
+*.a
+captures/
